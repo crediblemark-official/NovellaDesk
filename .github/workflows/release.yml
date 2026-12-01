@@ -21,20 +21,10 @@ jobs:
       - run: bun test
       - run: bun run build
 
-  build-desktop:
-    name: Build Desktop (${{ matrix.platform }})
+  build-windows:
+    name: Build Windows (.exe)
     needs: verify
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: ubuntu-22.04
-            args: ''
-          - platform: windows-latest
-            args: ''
-          - platform: macos-latest
-            args: '--target universal-apple-darwin'
-    runs-on: ${{ matrix.platform }}
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -42,19 +32,11 @@ jobs:
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
-
-      - name: Install Linux Tauri dependencies
-        if: matrix.platform == 'ubuntu-22.04'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
 
       - name: Install frontend dependencies
         run: bun install --frozen-lockfile
 
-      - name: Build Tauri & Publish Release
+      - name: Build Tauri (.exe) & Publish Release
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -64,13 +46,12 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: 'Novella Desk ${{ github.ref_name }}'
-          releaseBody: 'Rilis otomatis Novella Desk (Desktop Windows, macOS, Linux & Android APK).'
+          releaseBody: 'Rilis Novella Desk untuk Windows (.exe) dan Android (.apk).'
           releaseDraft: true
           prerelease: false
-          args: ${{ matrix.args }}
 
   build-android:
-    name: Build Android APK
+    name: Build Android (.apk)
     needs: verify
     runs-on: ubuntu-latest
     steps:
